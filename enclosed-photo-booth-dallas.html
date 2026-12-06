@@ -828,7 +828,42 @@
 </footer>
 <script>
 let enclosedSlideIndex = 0;
-const enclosedSlides = document.querySelectorAll('.enclosed-slide');
+let enclosedSlides = document.querySelectorAll('.enclosed-slide');
+
+// Discover additional gallery photos from the public repository.
+// Keep the original HTML gallery as a fallback if GitHub is unavailable.
+async function loadEnclosedPhotos() {
+  try {
+    const response = await fetch('https://api.github.com/repos/tommyscott1-DJ/photoboothsofdallas/contents/images/enclosed?ref=main');
+    if (!response.ok) return;
+    const files = await response.json();
+    if (!Array.isArray(files)) return;
+    const gallery = document.querySelector('.enclosed-gallery');
+    const existing = new Set(Array.from(enclosedSlides, img => decodeURIComponent(img.getAttribute('src'))));
+    for (const file of files) {
+      if (file.type !== 'file' || !/\.(jpe?g|png|webp|avif|gif)$/i.test(file.name)) continue;
+      if (file.name.toLowerCase() === 'classic-enclosed-photo-booth.png') continue;
+      if (existing.has('images/enclosed/' + file.name)) continue;
+      const img = document.createElement('img');
+      img.className = 'enclosed-slide';
+      img.alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+      img.src = 'images/enclosed/' + encodeURIComponent(file.name);
+      img.loading = 'lazy';
+      img.addEventListener('error', () => {
+        const active = gallery.querySelector('.enclosed-slide.active');
+        img.remove();
+        enclosedSlides = gallery.querySelectorAll('.enclosed-slide');
+        enclosedSlideIndex = Math.max(0, Array.from(enclosedSlides).indexOf(active));
+        if (!gallery.querySelector('.enclosed-slide.active')) showEnclosedSlide(enclosedSlideIndex);
+      }, { once: true });
+      gallery.insertBefore(img, gallery.querySelector('.gallery-prev'));
+    }
+    enclosedSlides = gallery.querySelectorAll('.enclosed-slide');
+  } catch (error) {
+    console.warn('Using the original enclosed photo gallery.', error);
+  }
+}
+loadEnclosedPhotos();
 
 function showEnclosedSlide(index) {
   enclosedSlides.forEach(slide => slide.classList.remove('active'));
