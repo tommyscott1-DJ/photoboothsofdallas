@@ -1726,5 +1726,19 @@ if (audioSlides.length > 1) {
   });
 })();
 </script>
+<script>
+(function () {
+  const form = document.querySelector('#availability form[action="https://api.web3forms.com/submit"]');
+  if (!form) return;
+  form.addEventListener('submit', function () {
+    const name = form.elements.namedItem('name').value.trim().replace(/\s+/g, ' ');
+    const date = form.elements.namedItem('Event Date').value;
+    const formattedDate = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {
+      month: 'long', day: 'numeric', year: 'numeric'
+    });
+    form.elements.namedItem('subject').value = 'Photo Booth Inquiry – ' + name + ' – ' + formattedDate;
+  });
+})();
+</script>
 </body>
 </html>
